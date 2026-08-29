@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 자동 기록 일기장</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f5f6f7;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .diary-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .meta-info {
+            background-color: #eef2f3;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .meta-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        .meta-item span {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        button {
+            width: 100%;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="diary-container">
+    <h1>📝 오늘의 일기</h1>
+    
+    <!-- 자동으로 채워질 정보 영역 -->
+    <div class="meta-info">
+        <div class="meta-item">날짜/시간: <span id="datetime">불러오는 중...</span></div>
+        <div class="meta-item">작성 위치: <span id="location">위치 권한 필요</span></div>
+        <div class="meta-item">현재 날씨: <span id="weather">날씨 정보 가져오는 중...</span></div>
+    </div>
+
+    <!-- 일기 작성 영역 -->
+    <textarea id="diary-content" placeholder="오늘 어떤 하루를 보내셨나요? 이야기를 들려주세요."></textarea>
+    <button onclick="saveDiary()">일기 저장하기</button>
+</div>
+
+<script>
+    // 1. 실시간 날짜 및 시간 표시
+    function updateDateTime() {
+        const now = new Date();
+        const options = { 
+            year: 'numeric', month: 'long', day: 'numeric', 
+            weekday: 'long', hour: '2-digit', minute: '2-digit', second: '2-digit' 
+        };
+        document.getElementById('datetime').innerText = now.toLocaleDateString('ko-KR', options);
+    }
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // 2. 위치 및 날씨 정보 가져오기 (OpenWeatherMap API 사용)
+    // * 주의: 아래 API Key는 테스트용입니다. 안정적인 사용을 위해 본인의 API Key를 발급받아 교체하세요.
+    const API_KEY = '85412497fc36714dbf7b0559f0701b22'; 
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            // 좌표 기반 날씨 및 지역명 API 호출
+            const url = `https://openweathermap.org{lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    const cityName = data.name;
+                    const temp = Math.round(data.main.temp);
+                    const weatherDesc = data.weather[0].description;
+
+                    document.getElementById('location').innerText = `${cityName} (위도: ${lat.toFixed(2)}, 경도: ${lon.toFixed(2)})`;
+                    document.getElementById('weather').innerText = `${weatherDesc}, ${temp}℃`;
+                })
+                .catch(() => {
+                    document.getElementById('location').innerText = "지역 정보를 찾을 수 없습니다.";
+                    document.getElementById('weather').innerText = "날씨 정보를 불러오지 못했습니다.";
+                });
+        }, error => {
+            document.getElementById('location').innerText = "위치 권한이 거부되었습니다.";
+            document.getElementById('weather').innerText = "날씨를 불러올 수 없습니다.";
+        });
+    } else {
+        document.getElementById('location').innerText = "이 브라우저는 위치 서비스를 지원하지 않습니다.";
+    }
+
+    // 3. 일기 저장 함수 (예시로 알림창 표시)
+    function saveDiary() {
+        const content = document.getElementById('diary-content').value;
+        const time = document.getElementById('datetime').innerText;
+        const loc = document.getElementById('location').innerText;
+        const wea = document.getElementById('weather').innerText;
+
+        if(!content.trim()) {
+            alert("일기 내용을 입력해주세요!");
+            return;
+        }
+
+        alert(`[저장 완료]\n시간: ${time}\n위치: ${loc}\n날씨: ${wea}\n\n내용: ${content}`);
+        // 팁: 나중에 데이터를 저장하고 싶다면 브라우저의 localStorage나 GitHub API 연동을 추가할 수 있습니다.
+    }
+</script>
+
+</body>
+</html>
